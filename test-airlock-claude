@@ -403,6 +403,8 @@ assert_grep "Alpine Linux on musl" "$CASE_DIR/etc/claude-code/CLAUDE.md" \
   "managed memory says the sandbox is Alpine on musl and packages come from apk"
 assert_grep "delete or overwrite a virtualenv you did not create in this session" "$CASE_DIR/etc/claude-code/CLAUDE.md" \
   "managed memory keeps Claude Code out of the host's virtualenvs"
+assert_grep "Always prefer a Python installation managed by uv" "$CASE_DIR/etc/claude-code/CLAUDE.md" \
+  "managed memory points Claude Code at uv-managed Python"
 assert_grep "Never add notes about how something used to work" "$CASE_DIR/etc/claude-code/CLAUDE.md" \
   "managed memory forbids history in comments and docs"
 assert_grep 'ctx.verify_flags &= ~ssl.VERIFY_X509_STRICT' "$CASE_DIR/etc/claude-code/CLAUDE.md" \

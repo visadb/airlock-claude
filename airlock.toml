@@ -2,6 +2,7 @@
 alpine = { version = "1", args = { allow-apk = true } }
 claude = { version = "1", args = { acp = false } }
 git = { version = "1" }
+"~airlock-claude" = {}
 #nodejs = { version = "1", args = { allow-npm = true, node-version = "lts" } }
 #python = { version = "1", args = { allow-pypi = true, python-version = "latest" } }
 

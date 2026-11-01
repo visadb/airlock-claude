@@ -104,8 +104,16 @@ virtualenv already in it was almost certainly created on the host, with a
 different Python at a different path. Its interpreter symlinks, pyvenv.cfg
 and compiled wheels will not match this sandbox. Never activate, reuse,
 delete or overwrite a virtualenv you did not create in this session. Make
-your own under a different name, for example python3 -m venv .venv-airlock,
-and leave the existing one alone.
+your own under a different name, for example uv venv .venv-airlock, and
+leave the existing one alone.
+
+## Prefer Python installed by uv
+
+Always prefer a Python installation managed by uv over the system python3
+or any other interpreter. Install one with uv python install, find the
+installed ones with uv python list --only-installed, and create virtualenvs
+and run Python through uv (uv venv, uv run, uv pip). uv's Python builds
+include musl builds, so they run here.
 
 ## Describe the present only
 

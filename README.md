@@ -164,8 +164,8 @@ proxy, and Python 3.13+ strict certificate checking rejects its
 certificates (`Missing Authority Key Identifier`); `curl`, `git` and `pip`
 are fine. The managed `/etc/claude-code/CLAUDE.md` already tells every
 session the per-client workaround, how to recognise a network-policy
-denial, that packages come from `apk`, and to leave host-made virtualenvs
-alone.
+denial, that packages come from `apk`, to prefer Python installed by `uv`,
+and to leave host-made virtualenvs alone.
 
 Apart from that marked block and the pack it copies into
 `~/.airlock/packs`, the script writes no config. The wizard's
