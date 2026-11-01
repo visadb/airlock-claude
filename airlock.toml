@@ -4,7 +4,7 @@ claude = { version = "1", args = { acp = false } }
 git = { version = "1" }
 "~airlock-claude" = {}
 #nodejs = { version = "1", args = { allow-npm = true, node-version = "lts" } }
-#python = { version = "1", args = { allow-pypi = true, python-version = "latest" } }
+python = { version = "1", args = { allow-pypi = true, python-version = "latest" } }
 
 [mounts."airlock"]
 source = "~/src/airlock"
