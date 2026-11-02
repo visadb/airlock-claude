@@ -158,30 +158,9 @@ For how each step works and why it's shaped the way it is, see
 ## Shell completion
 
 `completions/` holds tab completion for `airlock-claude` and for
-`airlock` itself, which ships none of its own:
+`airlock` itself, which ships none of its own.
 
-| | bash | zsh |
-|---|---|---|
-| `airlock-claude` | `airlock-claude.bash` | `_airlock-claude` |
-| `airlock` | `airlock.bash` | `_airlock` |
-
-The `airlock-claude` completion covers the flags, directories after
-`--mount-rw` and `--mount-ro`, file names after `--`, and, with `-x`, the
-command after `--` and its own arguments. The `airlock` completion covers
-its commands and their aliases (`airlock sel<TAB>` gives `self-update`),
-the subcommands of `network`, `secrets`, `sandboxes` and `templates`, each
-command's options and the values of `--network`, `--log-level`,
-`--format` and `--mode`, the command line of `exec`, `acp` and
-`start -- …`, and the sandbox ids, template names and secret names that
-`airlock sandboxes list`, `airlock templates list` and
-`airlock secrets list` print. It matches the commands of airlock
-v2026.11.1; a command or option a later release adds doesn't complete until
-the files are updated.
-
-The commands below link to the checkout, so a `git pull` updates the
-completions too. Open a new shell afterwards.
-
-### bash, for your user
+**bash**
 
 With the [bash-completion](https://github.com/scop/bash-completion)
 package (2.x), which loads a completion the first time its command is
@@ -195,32 +174,7 @@ ln -s ~/src/airlock-claude/completions/airlock.bash \
   ~/.local/share/bash-completion/completions/airlock
 ```
 
-Without bash-completion, source the files from `~/.bashrc`:
-
-```sh
-source ~/src/airlock-claude/completions/airlock-claude.bash
-source ~/src/airlock-claude/completions/airlock.bash
-```
-
-Completing a command line inside the sandbox (after `airlock-claude -x
---`, `airlock exec`, `airlock acp` or `airlock start --`) with that
-command's own completion needs bash-completion; without it, the first
-word completes as a command name and the rest as file names.
-
-### bash, for every user
-
-Put each file under its command's name in bash-completion's system
-directory: `/usr/local/share/bash-completion/completions` on Linux,
-`$(brew --prefix)/share/bash-completion/completions` with Homebrew.
-
-```sh
-sudo install -m 644 ~/src/airlock-claude/completions/airlock-claude.bash \
-  /usr/local/share/bash-completion/completions/airlock-claude
-sudo install -m 644 ~/src/airlock-claude/completions/airlock.bash \
-  /usr/local/share/bash-completion/completions/airlock
-```
-
-### zsh, for your user
+**zsh**
 
 Add the directory to `fpath` in `~/.zshrc`, before `compinit` runs (with
 Oh My Zsh or another framework that runs `compinit`, before the framework
@@ -233,20 +187,3 @@ autoload -Uz compinit && compinit
 
 If the completions don't show up, `compinit`'s cache is stale: run
 `rm -f ~/.zcompdump*` and open a new shell.
-
-### zsh, for every user
-
-Put `_airlock-claude` and `_airlock` in a directory on zsh's default
-`fpath`: `/usr/local/share/zsh/site-functions` on most Linux builds,
-`$(brew --prefix)/share/zsh/site-functions` with Homebrew.
-
-```sh
-sudo install -m 644 ~/src/airlock-claude/completions/_airlock-claude \
-  ~/src/airlock-claude/completions/_airlock \
-  /usr/local/share/zsh/site-functions/
-```
-
-The system-level commands copy the files rather than link them, so the
-completions don't depend on another user's home directory; repeat the
-copy after an update that changes them.
-
