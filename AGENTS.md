@@ -45,14 +45,11 @@ resolve_extra_mounts                 sets MOUNT_SOURCES, MOUNT_TARGETS, MOUNT_RE
 without_config_block <file>          -> the file minus the block (1: unreadable, 2: no END line)
 project_config_present               -> 1 if the project has config the wizard would respect, or nothing
 sandbox_dir                          -> the sandbox directory `airlock info` reports, or nothing
-refuse_config_without_sandbox <count> <remote_control> <rebuild> <sandbox_dir> <has_config>
+refuse_mounts_on_first_run <count> <rebuild> <sandbox_dir> <has_config>
 sandbox_dir, project_config_present  again, for the pack check
 refuse_sandbox_without_pack <rebuild> <sandbox_dir> <has_config>  `airlock config` must select ~airlock-claude
 remove_sandbox_on_rebuild <rebuild>  `airlock remove --force`
-extra_mounts_config                  -> the [mounts] tables, or nothing (reads the arrays)
-sandbox_dir                          again, for -c's Claude Code directory
-remote_control_config <remote_control> <sandbox_dir>  -> -c's tables, or nothing
-config_block <mounts> <remote_control>                -> the marked block around both, or nothing
+extra_mounts_block                   -> the marked block of [mounts] tables, or nothing (reads the arrays)
 write_config_block <block>           rewrites the block in airlock.local.toml, or removes the file
 sandbox_dir                          again, for the rotation
 keep_previous_pty_dump <dump>        sets last run's log aside as <dump>.previous
@@ -113,19 +110,18 @@ print_pty_dump_tail <dump> <max>     -> the session's last lines, escape-strippe
   the run: launching on the old sandbox would silently not be a rebuild.
   There is no `rm -rf .airlock`: a current airlock keeps nothing in the
   project.
-- **The mounts and the `-c` settings are one marked block of
-  `airlock.local.toml`, rewritten on every run.** `airlock start` has no
-  mount or service flag, so a config file is the only way in, and
+- **The mounts are one marked block of `airlock.local.toml`, rewritten
+  on every run.** `airlock start` has no mount flag, so a config file is the only way in, and
   `airlock.local.toml` is the one airlock reads but a project doesn't
   commit. The block is bounded by `# BEGIN airlock-claude config` and
   `# END airlock-claude config` so the script can replace
   exactly its own lines and leave a hand-written file's other content
   alone; the BEGIN line says the block is rewritten, so a user editing the
-  file knows not to edit inside it. A run without mount flags or `-c` removes the
+  file knows not to edit inside it. A run without mount flags removes the
   block, and a file left holding only whitespace is removed with it —
   otherwise a leftover file would suppress the wizard after `-r`. That
   rule applies after a block was stripped: a whitespace-only file the
-  script did not write is kept, and a run without mount flags or `-c` leaves a
+  script did not write is kept, and a run without mount flags leaves a
   file that holds no block byte-identical, so a hand-written
   `airlock.local.toml` is never rewritten just because the script ran. A
   `# BEGIN` line without its `# END` line is refused with a message and
@@ -138,41 +134,22 @@ print_pty_dump_tail <dump> <max>     -> the session's last lines, escape-strippe
   silently not have the mounts. `resolve_extra_mount` rejects a mount path
   containing control characters (exit 2), because a TOML basic string
   can't carry a raw newline and `toml_escaped` covers only `\` and `"`.
-- **`refuse_config_without_sandbox` runs before `remove_sandbox_on_rebuild`.**
+- **`refuse_mounts_on_first_run` runs before `remove_sandbox_on_rebuild`.**
   A file in the project keeps the wizard from running, so mounts can't be
   combined with the start that creates the sandbox: no sandbox yet, or
   `-r`, and no project config of the user's own (`airlock.*`, a non-TOML
   `airlock.local.*`, or an `airlock.local.toml` with content outside the
   block — a leftover block of the script's own doesn't count). Checking
   before the removal is what keeps `-r --mount-rw x` from destroying the
-  sandbox and then failing. `-c` needs an existing sandbox whatever the
-  config, because its Claude Code directory lives in the sandbox
-  directory, which `-r` removes and a first run doesn't have yet.
-- **`-c` exists because the `anthropic` network service refuses
-  Remote Control.** On `api.anthropic.com` the service accepts only its
-  own surrogates and injected masked secrets as credentials, and answers
-  anything else with a 401 (`airlock_foreign_credential`). Remote
-  Control's transport authenticates with a worker credential the API
-  mints for the session (`worker_jwt`, `session_ingress_token`), so it is
-  refused, and Claude Code gives up with close code 4094 (milankinen/airlock#23).
-  `-c` writes `[network.services] anthropic = false`, which leaves the
-  `claude` pack's `claude-tokens` inject rule as plain header injection;
-  a rule allowing `platform.claude.com:443`, the token host `/login`
-  needs once the service no longer allows it; and a `[mounts.claude-dir]`
-  override that points the pack's `~/.claude` mount at
-  `remote-control-claude` in the sandbox directory (`missing =
-  "create-dir"`). Without the service, `/login` writes the real tokens
-  into `~/.claude/.credentials.json`; in the pack's directory, shared by
-  every sandbox with the pack, other sandboxes would read them and,
-  with the service still on, have every API call refused. The sandbox
-  directory belongs to this sandbox alone, and `airlock remove` deletes
-  it, login included. The session script unsets
-  `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, which the pack sets and
-  which hides `/remote-control`; it is unset there rather than set in the
-  block because an `[env]` table in the block would collide with one in a
-  hand-written `airlock.local.toml`, and not in the airlock-claude pack
-  because a pack's config can set a variable but not unset one, and `-c`
-  is chosen per run.
+  sandbox and then failing.
+- **`-c` starts `claude` with `--remote-control` and unsets
+  `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` in the session script.** The
+  `claude` pack sets the variable, and with it Remote Control doesn't
+  work. It is unset in the session script rather than in the
+  airlock-claude pack because a pack's config can set a variable but not
+  unset one, and `-c` is chosen per run. With `-x` the command is the
+  user's, so `-c` only unsets the variable. `-c` writes no config, so it
+  needs no sandbox and combines with `-r` and a first run.
 - **`sandbox_dir` parses `airlock info --json` with `sed`, not `jq`**,
   because the host isn't guaranteed to have `jq`, and the pretty-printed
   JSON puts `"dir"` on a line of its own. It is called twice: before the

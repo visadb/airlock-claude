@@ -26,7 +26,7 @@ _arguments \
   '(-T --no-tmux)'{-T,--no-tmux}'[run the session without tmux]' \
   '*--mount-rw=[mount a host directory read-write]:directory:_directories' \
   '*--mount-ro=[mount a host directory read-only]:directory:_directories' \
-  '(-c --remote-control)'{-c,--remote-control}'[make /remote-control work in this sandbox]' \
+  '(-c --remote-control)'{-c,--remote-control}'[start claude with --remote-control]' \
   '(-x --exec)'{-x,--exec}'[run the command after -- instead of claude]' \
   '(-r --rebuild)'{-r,--rebuild}'[remove the sandbox and start a fresh one]' \
   '(- *)'{-h,--help}'[show help]' \

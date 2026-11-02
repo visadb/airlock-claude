@@ -866,22 +866,11 @@ section "remote control"
 new_case; stub_all
 run_script -c
 assert_rc 0 "$RC" "-c exits 0"
-assert_eq "LAUNCH: start --monitor --network deny-by-default -- bash -c <script> airlock-claude claude" \
-  "$(grep '^LAUNCH:' "$LOG")" "-c keeps the launch argv and the deny-by-default policy"
-assert_eq "# BEGIN airlock-claude config (rewritten on every airlock-claude run)" "$(sed -n 1p "$(CONFIG)")" \
-  "-c writes the script's marked block"
-assert_eq "# END airlock-claude config" "$(tail -n 1 "$(CONFIG)")" "the -c block closes with its marker"
-assert_grep '^\[network.services\]$' "$(CONFIG)" "-c configures the network services"
-assert_grep '^anthropic = false$' "$(CONFIG)" "-c turns off the anthropic service, whose credential check refuses Remote Control"
-assert_grep '^\[network.rules.airlock-claude-sign-in\]$' "$(CONFIG)" "-c adds its own sign-in rule"
-assert_grep '^allow = \["platform.claude.com:443"\]$' "$(CONFIG)" "-c allows the token host that /login needs once the service is off"
-assert_grep '^\[mounts.claude-dir\]$' "$(CONFIG)" "-c overrides the claude pack's shared ~/.claude mount"
-assert_grep "^source = \"$STUB_BOX/remote-control-claude\"\$" "$(CONFIG)" \
-  "-c's Claude Code directory lives in this sandbox's directory, shared with no other sandbox"
-assert_grep '^target = "~/.claude"$' "$(CONFIG)" "-c's directory is mounted as ~/.claude"
-assert_grep '^missing = "create-dir"$' "$(CONFIG)" "airlock creates -c's directory on the first -c run"
+assert_eq "LAUNCH: start --monitor --network deny-by-default -- bash -c <script> airlock-claude claude --remote-control" \
+  "$(grep '^LAUNCH:' "$LOG")" "-c starts claude with --remote-control, under the deny-by-default policy"
+assert_absent "$(CONFIG)" "-c writes no config"
 assert_grep "^unset CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC$" "$(SESSION_SCRIPT)" \
-  "-c clears the claude pack's setting that hides /remote-control"
+  "-c clears the claude pack's setting that keeps Remote Control from working"
 if bash -n "$(SESSION_SCRIPT)" 2>"$CASE_DIR/ss.err"; then
   pass "the -c sandbox-side script parses under bash -n"
 else
@@ -890,13 +879,22 @@ fi
 assert_eq "1" "$(grep -c '^exec ' "$(SESSION_SCRIPT)")" "-c keeps exactly one exec line"
 
 new_case; stub_all
-run_script --remote-control
-assert_grep '^anthropic = false$' "$(CONFIG)" "--remote-control is the long form"
+run_script --remote-control -- --resume
+assert_eq "LAUNCH: start --monitor --network deny-by-default -- bash -c <script> airlock-claude claude --remote-control --resume" \
+  "$(grep '^LAUNCH:' "$LOG")" "--remote-control is the long form, and claude's own arguments follow the flag"
+
+new_case; stub_all
+run_script -c -x -- bash
+assert_eq "LAUNCH: start --monitor --network deny-by-default -- bash -c <script> airlock-claude bash" \
+  "$(grep '^LAUNCH:' "$LOG")" "-c with -x leaves the command alone"
+assert_grep "^unset CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC$" "$(SESSION_SCRIPT)" \
+  "-c with -x still clears the setting"
 
 new_case; stub_all
 run_script
 assert_not_grep "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC" "$(SESSION_SCRIPT)" \
   "without -c the claude pack's environment is left alone"
+assert_not_grep "remote-control" "$LOG" "without -c claude starts without --remote-control"
 
 new_case; stub_all
 run_script -c -T
@@ -906,42 +904,22 @@ CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 bash -c "$(sed "s#/etc/#$CASE_DIR/etc
 assert_grep "^nonessential=unset$" "$CASE_DIR/session.out" "the command -c hands off to no longer sees the setting"
 
 new_case; stub_all
-mkdir -p "$CASE_DIR/other"
-run_script -c --mount-ro "$CASE_DIR/other"
-assert_rc 0 "$RC" "-c combines with mounts"
-assert_eq "1" "$(grep -c '^# BEGIN airlock-claude config' "$(CONFIG)")" "-c and the mounts share one block"
-assert_grep '^\[mounts."other"\]$' "$(CONFIG)" "the mount is in the shared block"
-assert_grep '^anthropic = false$' "$(CONFIG)" "the -c settings are in the shared block"
-
-new_case; stub_all
-printf '[vm]\ncpus = 2\n' > "$(CONFIG)"
-run_script -c
-run_script
-assert_grep '^cpus = 2$' "$(CONFIG)" "a run without -c keeps the content that is not the script's"
-assert_not_grep "anthropic" "$(CONFIG)" "a run without -c turns the anthropic service back on"
-assert_not_grep "claude-dir" "$(CONFIG)" "a run without -c goes back to the shared ~/.claude"
-
-new_case; stub_all
-run_script -c
-run_script
-assert_absent "$(CONFIG)" "a file that held only the -c block is removed after a run without -c"
-
-new_case; stub_all
 export STUB_NO_SANDBOX=1
-printf '[packs]\nalpine = { version = "1" }\n' > "$WORK/airlock.toml"
 run_script -c
-assert_rc 2 "$RC" "-c on a project with no sandbox exits 2, even with an airlock.toml, since its directory needs one"
-assert_grep "remote-control needs a sandbox" "$CASE_DIR/err" "the -c refusal says a sandbox has to exist first"
-assert_absent "$(CONFIG)" "the -c refusal writes no file"
-assert_not_grep "LAUNCH:" "$LOG" "the -c refusal does not launch"
+assert_rc 0 "$RC" "-c works on a project's first run"
+assert_grep "^LAUNCH:" "$LOG" "-c on a first run launches"
 
 new_case; stub_all
 mkdir -p "$STUB_BOX"; : > "$STUB_BOX/disk.img"
-printf '[packs]\nalpine = { version = "1" }\n' > "$WORK/airlock.toml"
 run_script -r -c
-assert_rc 2 "$RC" "-r with -c exits 2"
-assert_not_grep "^REMOVE:" "$LOG" "-r with -c is refused before anything is removed"
-assert_exists "$STUB_BOX/disk.img" "the sandbox survives a refused -r -c"
+assert_rc 0 "$RC" "-c combines with -r"
+assert_grep "^REMOVE: remove --force$" "$LOG" "-r -c removes the sandbox"
+
+new_case; stub_all
+printf '[vm]\ncpus = 2\n\n# BEGIN airlock-claude config (rewritten on every airlock-claude run)\n[network.services]\nanthropic = false\n# END airlock-claude config\n' > "$(CONFIG)"
+run_script -c
+assert_grep '^cpus = 2$' "$(CONFIG)" "the content that is not the script's is kept"
+assert_not_grep "anthropic" "$(CONFIG)" "a block of the script's own left in the file is removed"
 
 CLAUDE_BASH_COMPLETION=$SUITE_DIR/completions/airlock-claude.bash
 CLAUDE_ZSH_COMPLETION=$SUITE_DIR/completions/_airlock-claude
