@@ -12,7 +12,8 @@ one marked block: airlock's setup wizard picks the packs (or a template)
 on a project's first start, the airlock-claude pack among them; the script
 installs that pack into `~/.airlock/packs`, imposes the deny-by-default
 policy on the launch line, and hands off to the session with a few lines
-of bash. The shipped artifacts are the script and the pack.
+of bash. The shipped artifacts are the script, the pack and the bash and
+zsh completions in `completions/`, for the script and for `airlock`.
 `test-airlock-claude` is their suite.
 
 ## airlock's source
@@ -320,6 +321,79 @@ print_pty_dump_tail <dump> <max>     -> the session's last lines, escape-strippe
   the VM (its OSC 11 query stops at tmux). Pass `-- --settings
   '{"theme":"light"}'` if that matters.
 
+## Shell completion
+
+`completions/` holds a bash and a zsh completion for `airlock-claude`
+(`airlock-claude.bash`, `_airlock-claude`) and for `airlock`
+(`airlock.bash`, `_airlock`). All four are written by hand, one file per
+shell and command.
+
+### airlock-claude
+
+- **The completions follow `parse_args`.** Options end at `--`; the word after `--mount-rw` or
+  `--mount-ro` is a directory, also in the `=` form; nothing completes as
+  a bare positional word, since the script refuses one; flags don't stack
+  (`-MT` is an unknown option to the script). After `--`, words are
+  claude's arguments and complete as file names, or, with `-x` before the
+  `--`, a command line, completed by the shell's own command completion
+  (zsh `_normal`, bash-completion's `_command_offset`).
+- **The bash file is registered with `-o filenames`** so directories get
+  their trailing slash and names with spaces are quoted, and it turns
+  that off (`compopt +o filenames`) before handing over to
+  `_command_offset`, which otherwise quotes the trailing space of a
+  delegated completion such as git's subcommands. Without
+  bash-completion, the first word after `-x --` completes as a command
+  name and the rest as file names.
+- **The bash file uses `IFS=$'\n'` around `compgen`** so a directory name
+  with spaces stays one candidate; it is set after the `_command_offset`
+  handoff, which must run with the default `IFS`.
+- **The zsh file is `_airlock-claude` with `#compdef airlock-claude`**,
+  the name and header `compinit` looks for on `fpath`. It scans the words
+  for `--` itself before calling `_arguments`, because `_arguments` would
+  treat a non-option word as the rest of the line whether or not `--`
+  came first.
+
+### airlock
+
+- **airlock ships no completion of its own**: its CLI is clap without
+  `clap_complete`. The files follow the CLI definition in `airlock/`:
+  `Program` and `Command` in `app/airlock-cli/src/main.rs` and the `Args`
+  structs in `app/airlock-cli/src/cli/cmd_*.rs`, currently as of
+  v2026.11.1. A new command, alias, option or value enum there needs an
+  edit in both files.
+- **`-q` completes only before the command**, as clap parses it there
+  (the argument isn't `global`). `help` completes a command name as its
+  first argument and nothing after.
+- **`exec` and `acp` take a trailing command line**
+  (`trailing_var_arg`): the first positional word starts it, and every
+  word from there, options included, belongs to that command and gets
+  its completion. `start` and `acp` also take the command after `--`;
+  airlock refuses `--` with every other command, so nothing completes
+  after it there.
+- **The bash file keeps its knowledge in small functions**
+  (`_airlock_subcommands`, `_airlock_options`, `_airlock_takes_value`,
+  `_airlock_values`, and `_airlock_canonical` for the aliases) and one
+  scan over the words, so a CLI change is an edit to a list, not to the
+  scan. It uses no associative arrays and no `mapfile`, and calls
+  `compopt` only where bash-completion is loaded or with its error
+  silenced, so it sources under an old bash too. It isn't registered
+  with `-o filenames`, since most of what it offers isn't a file name;
+  the one fallback that offers file names sets the option itself.
+- **Sandbox ids, template and secret names come from airlock's own list
+  commands**, run on each Tab at those positions with stdin from
+  `/dev/null` and stderr silenced. Each list prints a header row and then
+  one row per item with the name in the first column, so the completion
+  skips the first line and takes the first field. Splitting the rows sets
+  `IFS` back to whitespace, since the caller's newline-only `IFS` would
+  otherwise reach `read`.
+- **In the zsh file, `_arguments` calls an action function with its own
+  `compadd` options first**, so the list actions are wrappers
+  (`_airlock_sandbox_ids`, `_airlock_template_names`,
+  `_airlock_secret_names`) that put their fixed arguments ahead of
+  `"$@"`. The option specs shared between commands are `local -a` in
+  `_airlock`, which the helpers see through zsh's dynamic scope, so
+  nothing leaks into the user's shell.
+
 ## Working on the script
 
 - Run `./test-airlock-claude` after any change. It drives the real
@@ -338,6 +412,17 @@ print_pty_dump_tail <dump> <max>     -> the session's last lines, escape-strippe
   run `./airlock-claude` on a machine with the `airlock` CLI.
 - `README.md` is the user-facing description. A change to flags, the
   launch line or the pack usually needs an edit there too.
+- A new or renamed flag also needs both `airlock-claude` files in
+  `completions/`. The suite checks that every flag `--help` documents is
+  offered by the bash completion and specified in the zsh one, and
+  exercises the bash completion function directly. For `airlock` it
+  checks that both files know every command and alias, and drives the
+  bash function against a stub `airlock` whose list commands print
+  airlock's table shape. The zsh completions are checked only as text,
+  since the suite doesn't require zsh; interactive behavior in either
+  shell is outside the suite. To check that by hand, run each shell in
+  tmux, send the words and a Tab with `tmux send-keys`, and read the
+  result with `tmux capture-pane -p`.
 
 ## Working on the test suite
 

@@ -1,0 +1,33 @@
+#compdef airlock-claude
+
+local i exec_given=
+
+for (( i = 2; i < CURRENT; i++ )); do
+  case $words[i] in
+    --) break ;;
+    --mount-rw|--mount-ro) (( i++ )) ;;
+    -x|--exec) exec_given=1 ;;
+  esac
+done
+
+if (( i < CURRENT )); then
+  if [[ -n $exec_given ]]; then
+    shift $i words
+    (( CURRENT -= i ))
+    _normal
+  else
+    _files
+  fi
+  return
+fi
+
+_arguments \
+  '(-M --no-monitor)'{-M,--no-monitor}'[run without the monitor TUI]' \
+  '(-T --no-tmux)'{-T,--no-tmux}'[run the session without tmux]' \
+  '*--mount-rw=[mount a host directory read-write]:directory:_directories' \
+  '*--mount-ro=[mount a host directory read-only]:directory:_directories' \
+  '(-c --remote-control)'{-c,--remote-control}'[make /remote-control work in this sandbox]' \
+  '(-x --exec)'{-x,--exec}'[run the command after -- instead of claude]' \
+  '(-r --rebuild)'{-r,--rebuild}'[remove the sandbox and start a fresh one]' \
+  '(- *)'{-h,--help}'[show help]' \
+  '(-h --help)--[end of options: claude arguments, or the -x command, follow]'

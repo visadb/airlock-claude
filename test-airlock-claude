@@ -943,6 +943,119 @@ assert_rc 2 "$RC" "-r with -c exits 2"
 assert_not_grep "^REMOVE:" "$LOG" "-r with -c is refused before anything is removed"
 assert_exists "$STUB_BOX/disk.img" "the sandbox survives a refused -r -c"
 
+CLAUDE_BASH_COMPLETION=$SUITE_DIR/completions/airlock-claude.bash
+CLAUDE_ZSH_COMPLETION=$SUITE_DIR/completions/_airlock-claude
+AIRLOCK_BASH_COMPLETION=$SUITE_DIR/completions/airlock.bash
+AIRLOCK_ZSH_COMPLETION=$SUITE_DIR/completions/_airlock
+
+complete_with() {
+  local file=$1 function=$2 command=$3; shift 3
+  ( cd "$WORK" && PATH="$BIN:$PATH" bash -c '
+      source "$1"; function=$2; COMP_WORDS=("$3"); shift 3
+      COMP_WORDS+=("$@"); COMP_CWORD=$#
+      "$function"
+      printf "%s\n" "${COMPREPLY[@]}"' completion "$file" "$function" "$command" "$@" )
+}
+complete_airlock_claude() { complete_with "$CLAUDE_BASH_COMPLETION" _airlock_claude airlock-claude "$@"; }
+complete_airlock() { complete_with "$AIRLOCK_BASH_COMPLETION" _airlock airlock "$@"; }
+
+section "shell completion for airlock-claude"
+if bash -n "$CLAUDE_BASH_COMPLETION" 2>"$TMPROOT/completion.err"; then
+  pass "the airlock-claude bash completion parses under bash -n"
+else
+  fail "the airlock-claude bash completion parses under bash -n" "$(cat "$TMPROOT/completion.err")"
+fi
+assert_eq "#compdef airlock-claude" "$(head -n 1 "$CLAUDE_ZSH_COMPLETION")" "the zsh completion declares itself for airlock-claude"
+
+new_case
+"$SCRIPT" --help | grep -oE -- '^  (-[A-Za-z], )?--[a-z-]+' | grep -oE -- '-?-[A-Za-z][a-z-]*' > "$CASE_DIR/flags"
+complete_airlock_claude '' > "$CASE_DIR/offered"
+while read -r flag; do
+  assert_grep "^$flag\$" "$CASE_DIR/offered" "bash completion offers $flag, which --help documents"
+  assert_grep "[{,'*]$flag[],}=[]" "$CLAUDE_ZSH_COMPLETION" "zsh completion specifies $flag, which --help documents"
+done < "$CASE_DIR/flags"
+assert_grep '^--$' "$CASE_DIR/offered" "bash completion offers -- to end the options"
+
+new_case
+complete_airlock_claude -M --no-monitor '' > "$CASE_DIR/offered"
+assert_not_grep '^-M$' "$CASE_DIR/offered" "bash completion drops a flag already given"
+assert_not_grep '^--no-monitor$' "$CASE_DIR/offered" "bash completion drops a flag's other spelling once one is given"
+assert_grep '^--mount-rw$' "$CASE_DIR/offered" "bash completion keeps offering the repeatable mount flags"
+
+new_case
+mkdir -p "$WORK/other dir"; : > "$WORK/a-file"
+complete_airlock_claude --mount-ro '' > "$CASE_DIR/offered"
+assert_grep '^other dir$' "$CASE_DIR/offered" "bash completion offers directories after --mount-ro"
+assert_not_grep '^a-file$' "$CASE_DIR/offered" "bash completion offers no plain files after --mount-ro"
+complete_airlock_claude --mount-rw = '' > "$CASE_DIR/offered"
+assert_grep '^other dir$' "$CASE_DIR/offered" "bash completion offers directories after --mount-rw="
+
+new_case
+: > "$WORK/a-file"
+complete_airlock_claude -- '' > "$CASE_DIR/offered"
+assert_grep '^a-file$' "$CASE_DIR/offered" "bash completion offers files as claude arguments after --"
+complete_airlock_claude -x -- 'bas' > "$CASE_DIR/offered"
+assert_grep '^bash$' "$CASE_DIR/offered" "bash completion offers commands after -x --"
+
+section "shell completion for airlock"
+if bash -n "$AIRLOCK_BASH_COMPLETION" 2>"$TMPROOT/completion.err"; then
+  pass "the airlock bash completion parses under bash -n"
+else
+  fail "the airlock bash completion parses under bash -n" "$(cat "$TMPROOT/completion.err")"
+fi
+assert_eq "#compdef airlock" "$(head -n 1 "$AIRLOCK_ZSH_COMPLETION")" "the zsh completion declares itself for airlock"
+
+stub_airlock_lists() {
+  cat > "$BIN/airlock" <<'EOF'
+#!/bin/sh
+case "$1 $2" in
+  "sandboxes list") printf 'ID        STATUS   LAST RUN  DISK   PROJECT\nk3x7q2ma  stopped  2h ago    1.2 GB  /src/a\nzz9y8x7w  running  now       2.0 GB  /src/b\n' ;;
+  "templates list") printf 'NAME     IMAGE   DISK    PACKS\nclaudey  alpine  1.0 GB  alpine, claude\n' ;;
+  "secrets list") printf 'NAME      VALUE  SAVED AT\nGH_TOKEN  gh***  2026-11-02 07:00\n' ;;
+esac
+EOF
+  chmod +x "$BIN/airlock"
+}
+
+new_case
+complete_airlock '' > "$CASE_DIR/offered"
+for command in start remove rm exec x acp info show config network secrets secret \
+    sandboxes sandbox templates template self-update help; do
+  assert_grep "^$command\$" "$CASE_DIR/offered" "bash completion offers the airlock command $command"
+  assert_grep "^    '$command:" "$AIRLOCK_ZSH_COMPLETION" "zsh completion describes the airlock command $command"
+done
+assert_eq "self-update" "$(complete_airlock sel)" "bash completion completes sel to self-update"
+assert_eq "start" "$(complete_airlock -q st)" "bash completion completes a command after the global -q"
+assert_eq "--network" "$(complete_airlock start --netw)" "bash completion completes start's options"
+
+new_case
+complete_airlock start --network '' > "$CASE_DIR/offered"
+assert_eq "4" "$(wc -l < "$CASE_DIR/offered" | tr -d ' ')" "bash completion offers the four network policies"
+assert_grep '^deny-by-default$' "$CASE_DIR/offered" "bash completion offers deny-by-default for --network"
+assert_eq "debug" "$(complete_airlock start --log-level = d)" "bash completion completes a value given with ="
+assert_eq "yaml" "$(complete_airlock config --format y)" "bash completion completes the config formats"
+assert_eq "host" "$(complete_airlock network forward --mode h)" "bash completion completes the forward modes"
+
+new_case
+complete_airlock template '' > "$CASE_DIR/offered"
+assert_grep '^create$' "$CASE_DIR/offered" "bash completion offers the subcommands of an aliased group"
+assert_not_grep '^start$' "$CASE_DIR/offered" "bash completion offers no top-level command inside a group"
+
+new_case; stub_airlock_lists
+complete_airlock sandbox rm '' > "$CASE_DIR/offered"
+assert_grep '^k3x7q2ma$' "$CASE_DIR/offered" "bash completion offers the sandbox ids airlock lists"
+assert_grep '^zz9y8x7w$' "$CASE_DIR/offered" "bash completion offers every listed sandbox id"
+assert_not_grep '^ID$' "$CASE_DIR/offered" "bash completion skips the header of airlock's list"
+assert_not_grep 'stopped' "$CASE_DIR/offered" "bash completion offers the id alone, not the whole row"
+assert_eq "claudey" "$(complete_airlock templates info '')" "bash completion offers the template names airlock lists"
+assert_eq "GH_TOKEN" "$(complete_airlock secret rm '')" "bash completion offers the secret names airlock lists"
+assert_eq "" "$(complete_airlock templates create '')" "bash completion offers no existing name for a new template"
+
+new_case
+assert_eq "bash" "$(complete_airlock exec -w /tmp bas | grep -x bash)" "bash completion offers commands for exec, after its options"
+assert_eq "bash" "$(complete_airlock start -m -- bas | grep -x bash)" "bash completion offers commands after start's --"
+assert_eq "" "$(complete_airlock exec bash --lo)" "bash completion leaves options after exec's command to the command"
+
 printf '\n%s\n' "----------------------------------------"
 printf '%d passed, %d failed\n' "$PASSED" "$FAILED"
 [ "$FAILED" -eq 0 ] || exit 1
