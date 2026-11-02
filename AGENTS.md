@@ -36,7 +36,7 @@ order at the bottom, so the call sequence reads as a summary and a
 data-flow diagram:
 
 ```
-parse_args "$@"                      sets MONITOR, USE_TMUX, EXEC, REBUILD, REMOTE_CONTROL, SHOW_USAGE, CLAUDE_ARGS, MOUNTS_RW, MOUNTS_RO
+parse_args "$@"                      sets MONITOR, USE_TMUX, EXEC, REBUILD, SHOW_USAGE, CLAUDE_ARGS, MOUNTS_RW, MOUNTS_RO
 validate_exec_usage <exec> <count>   -x needs a command after --
 require_airlock
 own_pack_dir <script>                -> packs/airlock-claude beside the script, symlinks followed, or nothing
@@ -53,7 +53,7 @@ extra_mounts_block                   -> the marked block of [mounts] tables, or 
 write_config_block <block>           rewrites the block in airlock.local.toml, or removes the file
 sandbox_dir                          again, for the rotation
 keep_previous_pty_dump <dump>        sets last run's log aside as <dump>.previous
-session_script <use_tmux> <remote_control>  -> the bash script that runs in the sandbox
+session_script <use_tmux>            -> the bash script that runs in the sandbox
     (the airlock start line — the handoff)
 sandbox_dir                          again: a first run has no sandbox until airlock made one
 print_pty_dump_tail <dump> <max>     -> the session's last lines, escape-stripped
@@ -142,14 +142,6 @@ print_pty_dump_tail <dump> <max>     -> the session's last lines, escape-strippe
   block — a leftover block of the script's own doesn't count). Checking
   before the removal is what keeps `-r --mount-rw x` from destroying the
   sandbox and then failing.
-- **`-c` starts `claude` with `--remote-control` and unsets
-  `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` in the session script.** The
-  `claude` pack sets the variable, and with it Remote Control doesn't
-  work. It is unset in the session script rather than in the
-  airlock-claude pack because a pack's config can set a variable but not
-  unset one, and `-c` is chosen per run. With `-x` the command is the
-  user's, so `-c` only unsets the variable. `-c` writes no config, so it
-  needs no sandbox and combines with `-r` and a first run.
 - **`sandbox_dir` parses `airlock info --json` with `sed`, not `jq`**,
   because the host isn't guaranteed to have `jq`, and the pretty-printed
   JSON puts `"dir"` on a line of its own. It is called twice: before the

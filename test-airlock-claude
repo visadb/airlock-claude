@@ -165,7 +165,6 @@ assert_grep "\-M, --no-monitor" "$CASE_DIR/out" "--help documents --no-monitor"
 assert_grep "\-T, --no-tmux" "$CASE_DIR/out" "--help documents --no-tmux"
 assert_grep "\-x, --exec" "$CASE_DIR/out" "--help documents --exec"
 assert_grep "\-r, --rebuild" "$CASE_DIR/out" "--help documents --rebuild"
-assert_grep "\-c, --remote-control" "$CASE_DIR/out" "--help documents --remote-control"
 assert_grep "setup wizard" "$CASE_DIR/out" "--help says the first run goes through airlock's wizard"
 assert_grep "pty.dump" "$CASE_DIR/out" "--help documents the session log"
 assert_grep "airlock info" "$CASE_DIR/out" "--help says where to find the sandbox directory the log is in"
@@ -861,65 +860,6 @@ run_script -r
 assert_grep "^REMOVE: remove --force$" "$LOG" "-r without mounts removes the sandbox"
 assert_absent "$(CONFIG)" "-r without mounts also drops a block-only file, so the wizard runs again"
 assert_grep "^LAUNCH:" "$LOG" "-r without mounts launches"
-
-section "remote control"
-new_case; stub_all
-run_script -c
-assert_rc 0 "$RC" "-c exits 0"
-assert_eq "LAUNCH: start --monitor --network deny-by-default -- bash -c <script> airlock-claude claude --remote-control" \
-  "$(grep '^LAUNCH:' "$LOG")" "-c starts claude with --remote-control, under the deny-by-default policy"
-assert_absent "$(CONFIG)" "-c writes no config"
-assert_grep "^unset CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC$" "$(SESSION_SCRIPT)" \
-  "-c clears the claude pack's setting that keeps Remote Control from working"
-if bash -n "$(SESSION_SCRIPT)" 2>"$CASE_DIR/ss.err"; then
-  pass "the -c sandbox-side script parses under bash -n"
-else
-  fail "the -c sandbox-side script parses under bash -n" "$(cat "$CASE_DIR/ss.err")"
-fi
-assert_eq "1" "$(grep -c '^exec ' "$(SESSION_SCRIPT)")" "-c keeps exactly one exec line"
-
-new_case; stub_all
-run_script --remote-control -- --resume
-assert_eq "LAUNCH: start --monitor --network deny-by-default -- bash -c <script> airlock-claude claude --remote-control --resume" \
-  "$(grep '^LAUNCH:' "$LOG")" "--remote-control is the long form, and claude's own arguments follow the flag"
-
-new_case; stub_all
-run_script -c -x -- bash
-assert_eq "LAUNCH: start --monitor --network deny-by-default -- bash -c <script> airlock-claude bash" \
-  "$(grep '^LAUNCH:' "$LOG")" "-c with -x leaves the command alone"
-assert_grep "^unset CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC$" "$(SESSION_SCRIPT)" \
-  "-c with -x still clears the setting"
-
-new_case; stub_all
-run_script
-assert_not_grep "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC" "$(SESSION_SCRIPT)" \
-  "without -c the claude pack's environment is left alone"
-assert_not_grep "remote-control" "$LOG" "without -c claude starts without --remote-control"
-
-new_case; stub_all
-run_script -c -T
-mkdir -p "$CASE_DIR/etc/claude-code"; : > "$CASE_DIR/etc/claude-code/managed-settings.json"
-CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 bash -c "$(sed "s#/etc/#$CASE_DIR/etc/#g" "$(SESSION_SCRIPT)")" airlock-claude \
-  sh -c 'echo "nonessential=${CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC-unset}"' > "$CASE_DIR/session.out" 2>&1
-assert_grep "^nonessential=unset$" "$CASE_DIR/session.out" "the command -c hands off to no longer sees the setting"
-
-new_case; stub_all
-export STUB_NO_SANDBOX=1
-run_script -c
-assert_rc 0 "$RC" "-c works on a project's first run"
-assert_grep "^LAUNCH:" "$LOG" "-c on a first run launches"
-
-new_case; stub_all
-mkdir -p "$STUB_BOX"; : > "$STUB_BOX/disk.img"
-run_script -r -c
-assert_rc 0 "$RC" "-c combines with -r"
-assert_grep "^REMOVE: remove --force$" "$LOG" "-r -c removes the sandbox"
-
-new_case; stub_all
-printf '[vm]\ncpus = 2\n\n# BEGIN airlock-claude config (rewritten on every airlock-claude run)\n[network.services]\nanthropic = false\n# END airlock-claude config\n' > "$(CONFIG)"
-run_script -c
-assert_grep '^cpus = 2$' "$(CONFIG)" "the content that is not the script's is kept"
-assert_not_grep "anthropic" "$(CONFIG)" "a block of the script's own left in the file is removed"
 
 CLAUDE_BASH_COMPLETION=$SUITE_DIR/completions/airlock-claude.bash
 CLAUDE_ZSH_COMPLETION=$SUITE_DIR/completions/_airlock-claude

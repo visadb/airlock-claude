@@ -3,10 +3,10 @@
 usage() {
   cat <<'USAGE'
 Usage: airlock-claude [-M|--no-monitor] [-T|--no-tmux] [-r|--rebuild]
-                      [-c|--remote-control] [--mount-rw <dir>] [--mount-ro <dir>]
+                      [--mount-rw <dir>] [--mount-ro <dir>]
                       [-h|--help] [-- <claude args...>]
        airlock-claude [-M|--no-monitor] [-T|--no-tmux] [-r|--rebuild]
-                      [-c|--remote-control] [--mount-rw <dir>] [--mount-ro <dir>]
+                      [--mount-rw <dir>] [--mount-ro <dir>]
                       -x|--exec -- <command...>
 
 Runs Claude Code sandboxed in an airlock VM in the current directory, with
@@ -38,11 +38,6 @@ previous run's log beside it as pty.dump.previous.
                     marked block of airlock.local.toml, rewritten on every
                     run, and need a sandbox to exist already (run once
                     without mounts first, so the setup wizard can run).
-  -c, --remote-control
-                    Start claude with --remote-control, and clear the claude
-                    pack's CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC, which
-                    keeps Remote Control from working. With -x, only clears
-                    the setting.
   --mount-ro <dir>  Like --mount-rw, but read-only.
   -x, --exec        Run the command given after -- instead of claude, in
                     the same VM and, by default, the same tmux and monitor
@@ -66,7 +61,7 @@ USAGE
 }
 
 parse_args() {
-  MONITOR=1 USE_TMUX=1 EXEC= REBUILD= REMOTE_CONTROL= SHOW_USAGE= CLAUDE_ARGS=() MOUNTS_RW=() MOUNTS_RO=()
+  MONITOR=1 USE_TMUX=1 EXEC= REBUILD= SHOW_USAGE= CLAUDE_ARGS=() MOUNTS_RW=() MOUNTS_RO=()
   while [[ $# -gt 0 ]]; do
     case $1 in
       --) shift; CLAUDE_ARGS=("$@"); return 0 ;;
@@ -83,7 +78,6 @@ parse_args() {
       --mount-ro=*) MOUNTS_RO+=("${1#--mount-ro=}") ;;
       -x|--exec) EXEC=1 ;;
       -r|--rebuild) REBUILD=1 ;;
-      -c|--remote-control) REMOTE_CONTROL=1 ;;
       -h|--help) SHOW_USAGE=1; break ;;
       *)
         echo "airlock-claude: unknown option: $1" >&2
@@ -326,18 +320,13 @@ keep_previous_pty_dump() {
 }
 
 session_script() {
-  local use_tmux=$1 remote_control=$2
+  local use_tmux=$1
   cat <<'PACK_CHECK'
 if [ ! -f /etc/claude-code/managed-settings.json ]; then
   echo "airlock-claude: this sandbox has no airlock-claude pack install: run airlock-claude -r and select airlock-claude (local) in the setup wizard" >&2
   exit 1
 fi
 PACK_CHECK
-  if [[ -n $remote_control ]]; then
-    cat <<'REMOTE_CONTROL'
-unset CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC
-REMOTE_CONTROL
-  fi
   if [[ -n $use_tmux ]]; then
     cat <<'HANDOFF'
 exec tmux -u new-session -A -s claude "$(printf '%q ' "$@")"
@@ -393,11 +382,11 @@ write_config_block "$(extra_mounts_block)" || exit 1
 SANDBOX_DIR=$(sandbox_dir)
 [[ -n $SANDBOX_DIR ]] && keep_previous_pty_dump "$SANDBOX_DIR/pty.dump"
 
-SESSION_SCRIPT=$(session_script "$USE_TMUX" "$REMOTE_CONTROL")
+SESSION_SCRIPT=$(session_script "$USE_TMUX")
 if [[ -n $EXEC ]]; then
   SESSION_COMMAND=("${CLAUDE_ARGS[@]}")
 else
-  SESSION_COMMAND=(claude ${REMOTE_CONTROL:+--remote-control} "${CLAUDE_ARGS[@]}")
+  SESSION_COMMAND=(claude "${CLAUDE_ARGS[@]}")
 fi
 
 AIRLOCK_PTY_DUMP=1 airlock start ${MONITOR:+--monitor} --network deny-by-default -- bash -c "$SESSION_SCRIPT" airlock-claude "${SESSION_COMMAND[@]}"

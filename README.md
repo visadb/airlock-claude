@@ -173,8 +173,6 @@ airlock-claude -x -- bash               # a sandboxed shell, no claude
 - `--mount-rw <dir>`, `--mount-ro <dir>` — bring other host directories
   into the sandbox, read-write or read-only (repeatable; see **Mounts**
   below).
-- `-c`, `--remote-control` — start `claude` with `--remote-control`
-  (see **Remote Control** below).
 - `-x`, `--exec` — run the command after `--` in place of `claude`.
 - `-r`, `--rebuild` — remove the project's sandbox (`airlock remove`) and
   start again, so airlock makes a fresh one and the wizard runs again.
@@ -228,12 +226,6 @@ once without them.
 The mount point `airlock` creates in the project directory remains,
 empty, after the session, and a same-named project directory is
 shadowed for the session, untouched underneath.
-
-**Remote Control.** The `claude` pack sets
-`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, which keeps Remote Control
-from working. `-c` clears it for the session and starts `claude` with
-`--remote-control`; with `-x` it only clears the setting, so a command
-started by hand can use Remote Control.
 
 **Session log.** Every run records the session's raw terminal stream to
 `pty.dump` in the sandbox directory (`airlock info` shows it; one previous

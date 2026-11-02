@@ -43,7 +43,7 @@ _airlock_claude() {
 
   local options=() pair
   for pair in "-M --no-monitor" "-T --no-tmux" "-r --rebuild" \
-      "-c --remote-control" "-x --exec" "-h --help"; do
+      "-x --exec" "-h --help"; do
     [[ $used == *" ${pair% *} "* || $used == *" ${pair#* } "* ]] || options+=("${pair% *}" "${pair#* }")
   done
   options+=(--mount-rw --mount-ro --)
