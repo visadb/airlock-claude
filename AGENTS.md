@@ -15,6 +15,12 @@ policy on the launch line, and hands off to the session with a few lines
 of bash. The shipped artifacts are the script and the pack.
 `test-airlock-claude` is their suite.
 
+## airlock's source
+
+A checkout of airlock's source is in `airlock/` at the repository root,
+ignored by git. Read it there when a question needs airlock's code; don't
+clone the repository.
+
 ## Where the reasoning lives
 
 The scripts carry no explanatory comments, deliberately. `README.md`
