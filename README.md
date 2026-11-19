@@ -157,21 +157,19 @@ For how each step works and why it's shaped the way it is, see
 
 ## Shell completion
 
-`completions/` holds tab completion for `airlock-claude` and for
-`airlock` itself, which ships none of its own.
+`completions/` holds tab completion for `airlock-claude`. For `airlock`
+itself, run `airlock completions install`.
 
 **bash**
 
 With the [bash-completion](https://github.com/scop/bash-completion)
 package (2.x), which loads a completion the first time its command is
-completed, link each file under its command's name:
+completed, link the file under its command's name:
 
 ```sh
 mkdir -p ~/.local/share/bash-completion/completions
 ln -s ~/src/airlock-claude/completions/airlock-claude.bash \
   ~/.local/share/bash-completion/completions/airlock-claude
-ln -s ~/src/airlock-claude/completions/airlock.bash \
-  ~/.local/share/bash-completion/completions/airlock
 ```
 
 **zsh**
