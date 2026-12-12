@@ -129,8 +129,9 @@ exist already: on a project's first run, or together with `-r`, they are
 refused, because the file would keep the setup wizard from appearing; run
 once without them.
 The mount point `airlock` creates in the project directory remains,
-empty, after the session, and a same-named project directory is
-shadowed for the session, untouched underneath.
+empty, after the session. A same-named project directory is shadowed
+for the session, untouched underneath; a same-named symlink or file in
+the project is refused.
 
 **Session log.** Every run records the session's raw terminal stream to
 `pty.dump` in the sandbox directory (`airlock info` shows it; one previous

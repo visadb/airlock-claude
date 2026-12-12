@@ -723,6 +723,28 @@ run_script --mount-rw "$CASE_DIR/a/same" --mount-ro "$CASE_DIR/b/same"
 assert_rc 2 "$RC" "two mounts with one basename exit 2"
 assert_grep "both appear as ./same" "$CASE_DIR/err" "the basename collision is named"
 
+for kind in dir-link dangling-link file; do
+  new_case; stub_all
+  mkdir -p "$CASE_DIR/other" "$CASE_DIR/elsewhere"
+  case $kind in
+    dir-link) ln -s "$CASE_DIR/elsewhere" "$WORK/other" ;;
+    dangling-link) ln -s "$CASE_DIR/missing" "$WORK/other" ;;
+    file) touch "$WORK/other" ;;
+  esac
+  run_script --mount-rw "$CASE_DIR/other"
+  assert_rc 2 "$RC" "a $kind named like the mount in the project exits 2, since airlock would skip the mount"
+  assert_grep "\./other must be a directory or absent" "$CASE_DIR/err" "a $kind at the mount target says what ./other must be"
+  assert_absent "$(CONFIG)" "a $kind at the mount target writes no config"
+  assert_not_grep "LAUNCH:" "$LOG" "a $kind at the mount target does not launch"
+done
+
+new_case; stub_all
+mkdir -p "$CASE_DIR/other" "$WORK/other"
+run_script --mount-rw "$CASE_DIR/other"
+assert_rc 0 "$RC" "a real project directory named like the mount is fine; the mount shadows it"
+assert_grep '^\[mounts."other"\]$' "$(CONFIG)" "a real project directory at the target still gets the mount"
+assert_grep "^LAUNCH:" "$LOG" "a real project directory at the target still launches"
+
 new_case; stub_all
 run_script --mount-rw .
 assert_rc 2 "$RC" "mounting the project directory itself exits 2"

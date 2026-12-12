@@ -178,6 +178,10 @@ resolve_extra_mount() {
       return 2
     fi
   done
+  if [[ -L ./$target ]] || [[ -e ./$target && ! -d ./$target ]]; then
+    echo "airlock-claude: $flag: ./$target in the project is a symlink or a file, and airlock would skip the mount; ./$target must be a directory or absent" >&2
+    return 2
+  fi
   MOUNT_SOURCES+=("$source")
   MOUNT_TARGETS+=("$target")
   MOUNT_READ_ONLY+=("$read_only")

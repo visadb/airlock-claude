@@ -134,6 +134,12 @@ print_pty_dump_tail <dump> <max>     -> the session's last lines, escape-strippe
   silently not have the mounts. `resolve_extra_mount` rejects a mount path
   containing control characters (exit 2), because a TOML basic string
   can't carry a raw newline and `toml_escaped` covers only `\` and `"`.
+  It also rejects a mount whose `./<basename>` in the project is a
+  symlink (dangling or not, tested with `-L` before `-d`, which follows
+  links) or a non-directory (exit 2): airlock's guest init resolves mount
+  targets without following links, refuses a symlink or a file at a
+  target in a shared host directory, and boots without that mount, with
+  only a warning in the guest's log.
 - **`refuse_mounts_on_first_run` runs before `remove_sandbox_on_rebuild`.**
   A file in the project keeps the wizard from running, so mounts can't be
   combined with the start that creates the sandbox: no sandbox yet, or
