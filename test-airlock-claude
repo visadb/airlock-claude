@@ -406,10 +406,16 @@ assert_grep "Always prefer a Python installation managed by uv" "$CASE_DIR/etc/c
   "managed memory points Claude Code at uv-managed Python"
 assert_grep "Never add notes about how something used to work" "$CASE_DIR/etc/claude-code/CLAUDE.md" \
   "managed memory forbids history in comments and docs"
-assert_grep 'ctx.verify_flags &= ~ssl.VERIFY_X509_STRICT' "$CASE_DIR/etc/claude-code/CLAUDE.md" \
-  "the written memory keeps & and ~ through the heredoc"
-assert_grep 'kwargs\["ssl_context"\] = ctx' "$CASE_DIR/etc/claude-code/CLAUDE.md" \
-  "the written memory keeps quotes and brackets through the heredoc"
+assert_grep 'rebuild the sandbox with "airlock-claude -r"' "$CASE_DIR/etc/claude-code/CLAUDE.md" \
+  "managed memory answers a Python certificate failure with a rebuild"
+assert_grep 'Point it at the system bundle' "$CASE_DIR/etc/claude-code/CLAUDE.md" \
+  "managed memory answers a certifi trust failure with the system bundle, not a rebuild"
+assert_not_grep "VERIFY_X509_STRICT" "$CASE_DIR/etc/claude-code/CLAUDE.md" \
+  "managed memory suggests no way to turn strict certificate checks off"
+assert_grep 'disk; ~/.claude survives' "$CASE_DIR/etc/claude-code/CLAUDE.md" \
+  "the written memory keeps ~ and ; through the heredoc"
+assert_grep 'the body "denied by network policy" (one line)' "$CASE_DIR/etc/claude-code/CLAUDE.md" \
+  "the written memory keeps quotes and parentheses through the heredoc"
 assert_eq "the commit message, and nowhere else." "$(tail -n 1 "$CASE_DIR/etc/claude-code/CLAUDE.md")" \
   "the written memory runs to its last line, with nothing swallowed after it"
 for written in tmux.conf bash/ls-aliases.sh claude-code/managed-settings.json claude-code/CLAUDE.md; do

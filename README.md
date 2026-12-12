@@ -8,8 +8,8 @@ and drops you into a Claude Code session inside tmux.
 
 ## Prerequisites
 
-- [`airlock`](https://github.com/milankinen/airlock) v2026.10.5 or newer
-  (user packs).
+- [`airlock`](https://github.com/milankinen/airlock) v2026.11.5 or newer
+  (user packs, and TLS certificates that pass Python's strict checks).
 - Nothing else: no container engine, no image build. The sandbox is
   airlock's `alpine` and `claude` packs plus this repository's
   `airlock-claude` pack, or a template built from them.
@@ -140,12 +140,16 @@ host screen on exit and would otherwise take a crash's final words with
 them. The tail goes to stderr, so `-p` output on stdout stays clean.
 
 **Python HTTPS.** Allowed HTTPS traffic is re-signed by `airlock`'s TLS
-proxy, and Python 3.13+ strict certificate checking rejects its
-certificates (`Missing Authority Key Identifier`); `curl`, `git` and `pip`
-are fine. The managed `/etc/claude-code/CLAUDE.md` already tells every
-session the per-client workaround, how to recognise a network-policy
-denial, that packages come from `apk`, to prefer Python installed by `uv`,
-and to leave host-made virtualenvs alone.
+proxy. In a sandbox made by `airlock` v2026.11.5 or newer, its
+certificates pass Python 3.13+'s strict checks. A sandbox made earlier
+keeps its older CA, and Python HTTPS fails there with
+`CERTIFICATE_VERIFY_FAILED` until the sandbox is rebuilt with `-r`.
+`requests` and `httpx` trust their own CA list (certifi) unless pointed
+at the system bundle. The managed `/etc/claude-code/CLAUDE.md` tells
+every session how to tell these apart and fix each without turning the
+checks off, how to recognise a network-policy denial, that packages
+come from `apk`, to prefer Python installed by `uv`, and to leave
+host-made virtualenvs alone.
 
 Apart from the mounts block and the pack it copies into
 `~/.airlock/packs`, the script writes no config. The wizard's

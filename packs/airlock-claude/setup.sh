@@ -42,7 +42,7 @@ This session runs inside an airlock VM. Outbound network access is denied
 except for allowlisted hosts, and the HTTPS traffic that is allowed goes
 through the airlock TLS proxy, which re-signs every host with its own
 "airlock CA". The system trust store already includes that CA, so curl,
-git and pip work unchanged.
+git, pip and Python's ssl module work unchanged.
 
 An HTTP request the policy denies is answered by the proxy itself with
 403 Forbidden and the body "denied by network policy" (one line). That
@@ -66,36 +66,23 @@ apk add; the Alpine package mirrors are allowed under the network policy.
 A prebuilt binary built for glibc does not run here: look for a musl
 build or for the apk package instead.
 
-## Python HTTPS fails with "Missing Authority Key Identifier"
+## Python HTTPS fails certificate verification
 
-Every Python HTTPS client fails certificate verification here: urllib,
-http.client, urllib3, requests, httpx and aiohttp all raise
-CERTIFICATE_VERIFY_FAILED with "Missing Authority Key Identifier" (requests
-and httpx may say "unable to get local issuer certificate" first). Python
-3.13+ turns on VERIFY_X509_STRICT by default, and the per-host certificates
-the proxy issues carry no Authority Key Identifier extension, so strict
-checking rejects them. SSL_CERT_FILE and REQUESTS_CA_BUNDLE do not help.
+When a Python HTTPS client raises CERTIFICATE_VERIFY_FAILED for a host
+the policy allows, the reason after it tells the cause. Never turn off
+verification or strict checking.
 
-Fix: build one SSL context with strict checking off and pass it explicitly.
-Verification itself stays on; do not use verify=False or CERT_NONE.
+"unable to get local issuer certificate": the client trusts its own CA
+list (certifi, which requests and httpx use) instead of the system
+store, which holds the airlock CA. Point it at the system bundle,
+/etc/ssl/certs/ca-certificates.crt: REQUESTS_CA_BUNDLE for requests,
+SSL_CERT_FILE for httpx and others, or the client's verify argument.
 
-    import ssl
-    ctx = ssl.create_default_context()
-    ctx.verify_flags &= ~ssl.VERIFY_X509_STRICT
-
-    urllib.request.urlopen(url, context=ctx)
-    http.client.HTTPSConnection(host, context=ctx)
-    urllib3.PoolManager(ssl_context=ctx)
-    httpx.get(url, verify=ctx)            # or httpx.Client(verify=ctx)
-    session.get(url, ssl=ctx)             # aiohttp
-
-    class Adapter(requests.adapters.HTTPAdapter):    # requests
-        def init_poolmanager(self, *args, **kwargs):
-            kwargs["ssl_context"] = ctx
-            return super().init_poolmanager(*args, **kwargs)
-    s = requests.Session(); s.mount("https://", Adapter())
-
-For a one-off download, curl works without any of this.
+"Missing Authority Key Identifier" or "Path length given without key
+usage keyCertSign": the sandbox was created by an airlock older than
+v2026.11.5, and its CA fails Python's strict checks. Tell the user to
+rebuild the sandbox with "airlock-claude -r", which discards the sandbox
+disk; ~/.claude survives.
 
 ## Virtualenvs you find here belong to the host
 

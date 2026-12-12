@@ -217,10 +217,21 @@ print_pty_dump_tail <dump> <max>     -> the session's last lines, escape-strippe
   read into every session ahead of the user's and the project's. It is
   the right place for what Claude Code should know about *the sandbox*:
   the 403 the proxy answers denied requests with, that the user can allow
-  traffic temporarily, that packages come from `apk` on musl, the Python
-  `VERIFY_X509_STRICT` workaround (airlock's per-host leaf certificates
-  carry no Authority Key Identifier; `pip` and `curl` are unaffected), to
-  leave host-made virtualenvs alone, and to describe the present only.
+  traffic temporarily, that packages come from `apk` on musl, how to
+  read a Python `CERTIFICATE_VERIFY_FAILED` without turning verification
+  or strict checking off, to leave host-made virtualenvs alone, and to
+  describe the present only. Python's failure has two causes, told apart
+  by the reason in the message. `unable to get local issuer certificate`
+  is a client on its own CA list: requests and httpx use certifi, and
+  the session's environment sets only `NODE_EXTRA_CA_CERTS` (from the
+  `claude` pack), not `REQUESTS_CA_BUNDLE` or `SSL_CERT_FILE`, so they
+  are pointed at the system bundle. `Missing Authority Key Identifier` or
+  `Path length given without key usage keyCertSign` is a sandbox CA from
+  an airlock older than v2026.11.5, whose certificates fail Python
+  3.13+'s `VERIFY_X509_STRICT`. A sandbox keeps the CA it was created
+  with (`ca.json` in the sandbox directory) for its life: airlock's
+  re-create on a pack change resets the disk and keeps `ca.json`, and
+  only `airlock remove`, which `-r` runs, gives the next start a new CA.
 - **Each file `setup.sh` writes is one quoted heredoc**, so quotes,
   apostrophes and `$` in the content pass through untouched.
 - **`/etc/tmux.conf` sets `mouse on`, `set-clipboard on`, a
