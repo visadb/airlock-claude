@@ -414,6 +414,8 @@ assert_grep "delete or overwrite a virtualenv you did not create in this session
   "managed memory keeps Claude Code out of the host's virtualenvs"
 assert_grep "Always prefer a Python installation managed by uv" "$CASE_DIR/etc/claude-code/CLAUDE.md" \
   "managed memory points Claude Code at uv-managed Python"
+assert_grep "even if it is main or the default branch" "$CASE_DIR/etc/claude-code/CLAUDE.md" \
+  "managed memory has Claude Code commit to the current branch, main included"
 assert_grep "Never add notes about how something used to work" "$CASE_DIR/etc/claude-code/CLAUDE.md" \
   "managed memory forbids history in comments and docs"
 assert_grep 'rebuild the sandbox with "airlock-claude -r"' "$CASE_DIR/etc/claude-code/CLAUDE.md" \

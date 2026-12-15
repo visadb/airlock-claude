@@ -208,6 +208,13 @@ installed ones with uv python list --only-installed, and create virtualenvs
 and run Python through uv (uv venv, uv run, uv pip). uv's Python builds
 include musl builds, so they run here.
 
+## Commit to the current branch
+
+When the user asks you to commit and doesn't name a branch, commit to
+the current branch, even if it is main or the default branch. Don't
+create a new branch unless the user asks for one. Pushing still needs
+an explicit request.
+
 ## Describe the present only
 
 When you write or change comments or documentation, describe how things
