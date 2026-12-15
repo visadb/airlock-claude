@@ -223,7 +223,12 @@ print_pty_dump_tail <dump> <max>     -> the session's last lines, escape-strippe
   read into every session ahead of the user's and the project's. It is
   the right place for what Claude Code should know about *the sandbox*:
   the 403 the proxy answers denied requests with, that the user can allow
-  traffic temporarily, that packages come from `apk` on musl, how to
+  traffic temporarily, how to write `airlock.toml` and its
+  `[network.rules]` and `[mounts]`, with the launcher's mount flags
+  suggested first for a mount needed now and then (and that a change applies at the next start, after
+  the user approves it, that the launcher's policy overrides
+  `network.policy`, and to keep out of the launcher's marked block),
+  that packages come from `apk` on musl, how to
   read a Python `CERTIFICATE_VERIFY_FAILED` without turning verification
   or strict checking off, to leave host-made virtualenvs alone, and to
   describe the present only. Python's failure has two causes, told apart

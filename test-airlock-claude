@@ -398,6 +398,16 @@ assert_grep "denied by network policy" "$CASE_DIR/etc/claude-code/CLAUDE.md" \
   "managed memory describes the 403 the proxy answers denied requests with"
 assert_grep "remind them to revert the airlock" "$CASE_DIR/etc/claude-code/CLAUDE.md" \
   "managed memory tells Claude Code it can ask for temporary network access"
+assert_grep "Do not set network.policy" "$CASE_DIR/etc/claude-code/CLAUDE.md" \
+  "managed memory keeps Claude Code from setting a policy the launcher overrides"
+assert_grep '^\[network.rules.npm-registry\]$' "$CASE_DIR/etc/claude-code/CLAUDE.md" \
+  "managed memory shows a network rule as TOML"
+assert_grep '"airlock-claude --mount-rw <dir>"' "$CASE_DIR/etc/claude-code/CLAUDE.md" \
+  "managed memory points Claude Code at the launcher's mount flags before a config change"
+assert_grep '^\[mounts.shared-lib\]$' "$CASE_DIR/etc/claude-code/CLAUDE.md" \
+  "managed memory shows a mount as TOML"
+assert_grep "never edit inside that block" "$CASE_DIR/etc/claude-code/CLAUDE.md" \
+  "managed memory keeps Claude Code out of the launcher's config block"
 assert_grep "Alpine Linux on musl" "$CASE_DIR/etc/claude-code/CLAUDE.md" \
   "managed memory says the sandbox is Alpine on musl and packages come from apk"
 assert_grep "delete or overwrite a virtualenv you did not create in this session" "$CASE_DIR/etc/claude-code/CLAUDE.md" \

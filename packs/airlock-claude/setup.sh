@@ -59,6 +59,112 @@ around the block. When they do, remind them to revert the airlock
 network policy once the part of the work that needed the extra access
 is done.
 
+## Configuring the sandbox in airlock.toml
+
+When a host should stay reachable for good, for example a package
+registry the project always needs, it belongs in the airlock config. The
+config is TOML on the host, in the project directory, which is this
+session's working directory:
+
+- airlock.toml is the project's config, committed to version control.
+- airlock.local.toml holds personal overrides and is not committed. It
+  may contain a block between "# BEGIN airlock-claude config" and
+  "# END airlock-claude config" lines, which the airlock-claude launcher
+  rewrites on every run: never edit inside that block or remove its lines.
+
+The packs chosen in airlock's setup wizard can also live in a config file
+on the host, outside this VM. airlock merges all the files, with
+airlock.local.toml last: tables merge, arrays such as allow lists
+concatenate, and a later file overrides a single value.
+
+- A change takes effect at the sandbox's next start, not in this
+  session. airlock then asks the user to approve the changed config.
+  After editing, tell the user what changed and that it applies after
+  they exit and start airlock-claude again.
+- Do not set network.policy. The launcher passes deny-by-default on the
+  command line, which overrides the policy in the config.
+- Keep "~airlock-claude" in [packs] where a file lists packs; the
+  launcher refuses to start a sandbox without it.
+- If the project had neither airlock.toml nor airlock.local.toml,
+  creating one keeps the setup wizard from running when the user later
+  rebuilds with "airlock-claude -r"; the file then has to list the packs.
+  Tell the user when you create one.
+
+## Network rules
+
+Rules are named tables under [network.rules], each with allow and/or
+deny lists of patterns. Name a rule after its purpose:
+
+```toml
+[network.rules.npm-registry]
+allow = ["registry.npmjs.org", "registry.yarnpkg.com"]
+
+[network.rules.company-api]
+allow = ["*.example.com:443"]
+deny = ["internal.example.com"]
+```
+
+- A pattern is a host with an optional port: "host" (all ports),
+  "host:443" (one port) or "*:80" (any host on that port). The port is a
+  number or *.
+- The host is an exact name, case-insensitive, or "*." followed by a
+  name, which matches every subdomain but not the name itself: allow
+  both "example.com" and "*.example.com" when both are needed.
+- Deny patterns are checked first and always win over allow patterns.
+- Rules with the same name in different files merge, their lists
+  concatenated. enabled = false turns off a rule from any file or pack,
+  for example from airlock.local.toml.
+- airlock reads the first bytes of each allowed connection to detect
+  TLS and HTTP. For a protocol whose client sends something else first,
+  such as PostgreSQL, add passthrough = true to the rule, or the
+  connection hangs.
+- Packs add rules of their own, often behind a pack argument such as
+  allow-pypi; check the pack's arguments before writing a rule for a
+  package registry.
+- Allow the narrowest patterns that work: named hosts on port 443 rather
+  than broad wildcards.
+
+## Mounts
+
+The project directory is mounted at its host path. Nothing else on the
+host is visible unless it is mounted, and a mount can't be added to a
+running session.
+
+For a host directory needed now and then, suggest the launcher's flags
+instead of a config change: "airlock-claude --mount-rw <dir>" or
+"--mount-ro <dir>" mounts the directory at ./<basename> in the project
+for that run. The launcher writes these into its marked block in
+airlock.local.toml.
+
+A mount the project always needs is a named table under [mounts]:
+
+```toml
+[mounts.shared-lib]
+source = "~/src/shared-lib"
+target = "shared-lib"
+read_only = true
+```
+
+- source is a path on the host; ~ is the host user's home directory.
+- target is the path in the sandbox: absolute, ~ for the sandbox home
+  directory, or relative to the project directory. Either can be a
+  directory or a single file.
+- read_only = true keeps the sandbox from writing to the mount. Use it
+  unless the work needs to write there.
+- missing says what happens when the source doesn't exist: "fail" (the
+  default, the sandbox doesn't start), "warn", "ignore", "create-dir" or
+  "create-file".
+- enabled = false turns off a mount from any file or pack.
+- airlock refuses to mount the host home directory, airlock's data
+  directory or a parent of either. Mount the subdirectory that is
+  needed.
+- A target inside the project must not be a symlink or a file where a
+  directory is mounted: airlock then starts without the mount, with
+  only a warning in the VM's log. airlock creates a missing target
+  directory, and it stays in the project, empty, after the session;
+  suggest adding it to .gitignore.
+- Mount credentials or other secrets only when the user asks for it.
+
 ## Alpine Linux
 
 The sandbox is Alpine Linux on musl, not glibc. Install packages with
