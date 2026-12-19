@@ -370,11 +370,12 @@ EXPECTED_TMUX_CONF=$(cat <<'EOF'
 set -g mouse on
 set -g set-clipboard on
 set -as terminal-features ",*:clipboard"
+set -as terminal-features ",*:hyperlinks"
 set -g default-terminal "tmux-256color"
 set -g base-index 1
 EOF
 )
-assert_eq "$EXPECTED_TMUX_CONF" "$(cat "$CASE_DIR/etc/tmux.conf")" "the written tmux config is exactly the five settings"
+assert_eq "$EXPECTED_TMUX_CONF" "$(cat "$CASE_DIR/etc/tmux.conf")" "the written tmux config is exactly the six settings"
 EXPECTED_LS_ALIASES=$(cat <<'EOF'
 alias ls='ls --color=auto'
 alias l='ls -CF'
@@ -414,6 +415,8 @@ assert_grep "delete or overwrite a virtualenv you did not create in this session
   "managed memory keeps Claude Code out of the host's virtualenvs"
 assert_grep "Always prefer a Python installation managed by uv" "$CASE_DIR/etc/claude-code/CLAUDE.md" \
   "managed memory points Claude Code at uv-managed Python"
+assert_grep "Write every link as its full URL" "$CASE_DIR/etc/claude-code/CLAUDE.md" \
+  "sessions are told to write links as full URLs with a title"
 assert_grep "even if it is main or the default branch" "$CASE_DIR/etc/claude-code/CLAUDE.md" \
   "managed memory has Claude Code commit to the current branch, main included"
 assert_grep "Never add notes about how something used to work" "$CASE_DIR/etc/claude-code/CLAUDE.md" \

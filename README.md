@@ -150,7 +150,8 @@ at the system bundle. The managed `/etc/claude-code/CLAUDE.md` tells
 every session how to tell these apart and fix each without turning the
 checks off, how to recognise a network-policy denial, how to add
 network rules and mounts to `airlock.toml`, that packages come from `apk`, to prefer Python installed by `uv`, to leave
-host-made virtualenvs alone, and to commit to the current branch, main
+host-made virtualenvs alone, to write links as full URLs with a title
+beside them, and to commit to the current branch, main
 included, when you ask for a commit without naming a branch.
 
 Apart from the mounts block and the pack it copies into

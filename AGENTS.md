@@ -230,7 +230,10 @@ print_pty_dump_tail <dump> <max>     -> the session's last lines, escape-strippe
   `network.policy`, and to keep out of the launcher's marked block),
   that packages come from `apk` on musl, how to
   read a Python `CERTIFICATE_VERIFY_FAILED` without turning verification
-  or strict checking off, to leave host-made virtualenvs alone, to
+  or strict checking off, to leave host-made virtualenvs alone, to write
+  links as full URLs with a title beside them rather than as Markdown
+  links, which Claude Code renders as title-only OSC 8 hyperlinks, dead
+  wherever something between it and the host terminal drops OSC 8, to
   commit to the current branch, main included, when asked to commit
   without a branch named, and to describe the present only. Python's failure has two causes, told apart
   by the reason in the message. `unable to get local issuer certificate`
@@ -247,11 +250,13 @@ print_pty_dump_tail <dump> <max>     -> the session's last lines, escape-strippe
 - **Each file `setup.sh` writes is one quoted heredoc**, so quotes,
   apostrophes and `$` in the content pass through untouched.
 - **`/etc/tmux.conf` sets `mouse on`, `set-clipboard on`, a
-  `terminal-features` entry asserting OSC 52 for every terminal,
+  `terminal-features` entry asserting OSC 52 for every terminal, one
+  asserting OSC 8 hyperlinks for every terminal,
   `default-terminal "tmux-256color"` and `base-index 1`.** `base-index 1`
   numbers windows from 1, matching the keyboard. `mouse on` doesn't
-  cost panes their mouse. The `terminal-features` assertion is needed
-  because tmux only emits OSC 52 for terminals it believes support it,
+  cost panes their mouse. The `terminal-features` assertions are needed
+  because tmux only emits OSC 52 and OSC 8 for terminals it believes
+  support them, stripping an OSC 8 link down to its bare title otherwise,
   and the host terminal on the far side of the VM isn't one it can
   recognise. `tmux -u`
   on the handoff forces UTF-8 output regardless of the locale; Alpine's

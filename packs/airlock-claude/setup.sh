@@ -12,6 +12,7 @@ cat > /etc/tmux.conf <<'TMUX_CONF'
 set -g mouse on
 set -g set-clipboard on
 set -as terminal-features ",*:clipboard"
+set -as terminal-features ",*:hyperlinks"
 set -g default-terminal "tmux-256color"
 set -g base-index 1
 TMUX_CONF
@@ -207,6 +208,13 @@ or any other interpreter. Install one with uv python install, find the
 installed ones with uv python list --only-installed, and create virtualenvs
 and run Python through uv (uv venv, uv run, uv pip). uv's Python builds
 include musl builds, so they run here.
+
+## Links
+
+Write every link as its full URL, with a human-readable title next to
+it, for example: airlock releases: https://example.com/airlock/releases.
+Never use Markdown link syntax such as [title](url), which shows only the
+title in this terminal, without a working link.
 
 ## Commit to the current branch
 
