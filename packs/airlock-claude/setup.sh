@@ -110,7 +110,15 @@ deny = ["internal.example.com"]
   number or *.
 - The host is an exact name, case-insensitive, or "*." followed by a
   name, which matches every subdomain but not the name itself: allow
-  both "example.com" and "*.example.com" when both are needed.
+  both "example.com" and "*.example.com" when both are needed. Any
+  other "*" in a host is a config error.
+- The host can also be an IP address or a range: "192.168.1.0/24",
+  "10.0.0.5:5432", "[fd00::/8]:443". Addresses are compared as
+  addresses, so a deny of "169.254.169.254" also blocks its IPv6
+  forms. A name pattern matches only connections by name, and an
+  address or range only connections to an address; a deny of an
+  address or range also blocks the names that resolve into it. A name
+  whose last label is all digits, such as "127.1", is a config error.
 - Deny patterns are checked first and always win over allow patterns.
 - Rules with the same name in different files merge, their lists
   concatenated. enabled = false turns off a rule from any file or pack,
@@ -122,6 +130,10 @@ deny = ["internal.example.com"]
 - Packs add rules of their own, often behind a pack argument such as
   allow-pypi; check the pack's arguments before writing a rule for a
   package registry.
+- The private-network pack blocks or allows the local network, VPN
+  ranges and cloud metadata as one rule, with exceptions:
+  private-network = { version = "1", args = { mode = "allow", except = "192.168.1.1" } }
+  under [packs].
 - Allow the narrowest patterns that work: named hosts on port 443 rather
   than broad wildcards.
 

@@ -8,8 +8,9 @@ and drops you into a Claude Code session inside tmux.
 
 ## Prerequisites
 
-- [`airlock`](https://github.com/milankinen/airlock) v2026.11.5 or newer
-  (user packs, and TLS certificates that pass Python's strict checks).
+- [`airlock`](https://github.com/milankinen/airlock) v2026.11.6 or newer
+  (user packs, TLS certificates that pass Python's strict checks and IP
+  address network rules).
 - Nothing else: no container engine, no image build. The sandbox is
   airlock's `alpine` and `claude` packs plus this repository's
   `airlock-claude` pack, or a template built from them.
@@ -149,7 +150,8 @@ keeps its older CA, and Python HTTPS fails there with
 at the system bundle. The managed `/etc/claude-code/CLAUDE.md` tells
 every session how to tell these apart and fix each without turning the
 checks off, how to recognise a network-policy denial, how to add
-network rules and mounts to `airlock.toml`, that packages come from `apk`, to prefer Python installed by `uv`, to leave
+network rules (host names, IP addresses and ranges) and mounts to
+`airlock.toml`, that packages come from `apk`, to prefer Python installed by `uv`, to leave
 host-made virtualenvs alone, to write links as full URLs with a title
 beside them, and to commit to the current branch, main
 included, when you ask for a commit without naming a branch.

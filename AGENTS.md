@@ -224,7 +224,8 @@ print_pty_dump_tail <dump> <max>     -> the session's last lines, escape-strippe
   the right place for what Claude Code should know about *the sandbox*:
   the 403 the proxy answers denied requests with, that the user can allow
   traffic temporarily, how to write `airlock.toml` and its
-  `[network.rules]` and `[mounts]`, with the launcher's mount flags
+  `[network.rules]`, with name, address and range patterns and the
+  `private-network` pack, and `[mounts]`, with the launcher's mount flags
   suggested first for a mount needed now and then (and that a change applies at the next start, after
   the user approves it, that the launcher's policy overrides
   `network.policy`, and to keep out of the launcher's marked block),
