@@ -236,7 +236,10 @@ print_pty_dump_tail <dump> <max>     -> the session's last lines, escape-strippe
   links, which Claude Code renders as title-only OSC 8 hyperlinks, dead
   wherever something between it and the host terminal drops OSC 8, to
   commit to the current branch, main included, when asked to commit
-  without a branch named, and to describe the present only. Python's failure has two causes, told apart
+  without a branch named, to describe the present only, and that a path
+  under `/airlock/imports` is a read-only copy of a file the user dropped
+  into the terminal, which `[terminal.file_drop]` in the host's
+  `~/.airlock/settings.toml` turns on and a sandbox stop removes. Python's failure has two causes, told apart
   by the reason in the message. `unable to get local issuer certificate`
   is a client on its own CA list: requests and httpx use certifi, and
   the session's environment sets only `NODE_EXTRA_CA_CERTS` (from the

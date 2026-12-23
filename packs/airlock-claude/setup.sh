@@ -178,6 +178,18 @@ read_only = true
   suggest adding it to .gitignore.
 - Mount credentials or other secrets only when the user asks for it.
 
+## Files the user drops into the terminal
+
+A path under /airlock/imports/ is a read-only copy of a file the user
+dropped or pasted into the terminal on the host. Read it from there;
+copy it elsewhere to change it. The copies are gone when the sandbox
+stops: after a restart, ask the user to drop the file again. File drops
+are off unless the user's ~/.airlock/settings.toml on the host has a
+[terminal.file_drop] table with an allow list of host paths, such as
+allow = ["~/Downloads/*", "~/Pictures/Screenshots/**"]. When a
+dropped path arrives as a host path the sandbox can't read, suggest
+that setting, which applies after the sandbox restarts.
+
 ## Alpine Linux
 
 The sandbox is Alpine Linux on musl, not glibc. Install packages with

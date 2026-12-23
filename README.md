@@ -8,9 +8,9 @@ and drops you into a Claude Code session inside tmux.
 
 ## Prerequisites
 
-- [`airlock`](https://github.com/milankinen/airlock) v2026.11.6 or newer
-  (user packs, TLS certificates that pass Python's strict checks and IP
-  address network rules).
+- [`airlock`](https://github.com/milankinen/airlock) v2026.12.2 or newer
+  (user packs, TLS certificates that pass Python's strict checks, IP
+  address network rules and file drops).
 - Nothing else: no container engine, no image build. The sandbox is
   airlock's `alpine` and `claude` packs plus this repository's
   `airlock-claude` pack, or a template built from them.
@@ -141,6 +141,21 @@ lines are reprinted, escape-stripped — the monitor and tmux restore the
 host screen on exit and would otherwise take a crash's final words with
 them. The tail goes to stderr, so `-p` output on stdout stays clean.
 
+**Dropping files.** `airlock` can copy a file you drag or paste into the
+terminal, a screenshot for instance, into the sandbox, read-only under
+`/airlock/imports`, and hand Claude Code that path instead of the host
+path. It is off until `~/.airlock/settings.toml` on the host lists the
+files it may copy:
+
+```toml
+[terminal.file_drop]
+allow = ["~/Downloads/*", "~/Pictures/Screenshots/**"]
+```
+
+The setting applies from the sandbox's next start, and the copies go
+away when it stops. See airlock's
+[File attachments](https://github.com/milankinen/airlock/blob/main/docs/manual/src/usage/file-attachments.md).
+
 **Python HTTPS.** Allowed HTTPS traffic is re-signed by `airlock`'s TLS
 proxy. In a sandbox made by `airlock` v2026.11.5 or newer, its
 certificates pass Python 3.13+'s strict checks. A sandbox made earlier
@@ -151,7 +166,7 @@ at the system bundle. The managed `/etc/claude-code/CLAUDE.md` tells
 every session how to tell these apart and fix each without turning the
 checks off, how to recognise a network-policy denial, how to add
 network rules (host names, IP addresses and ranges) and mounts to
-`airlock.toml`, that packages come from `apk`, to prefer Python installed by `uv`, to leave
+`airlock.toml`, where files you drop into the terminal land, that packages come from `apk`, to prefer Python installed by `uv`, to leave
 host-made virtualenvs alone, to write links as full URLs with a title
 beside them, and to commit to the current branch, main
 included, when you ask for a commit without naming a branch.

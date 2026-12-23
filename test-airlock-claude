@@ -411,6 +411,10 @@ assert_grep '"192.168.1.0/24"' "$CASE_DIR/etc/claude-code/CLAUDE.md" \
   "managed memory tells Claude Code a rule can name an IP range"
 assert_grep '^  private-network = { version = "1"' "$CASE_DIR/etc/claude-code/CLAUDE.md" \
   "managed memory points Claude Code at the private-network pack"
+assert_grep "A path under /airlock/imports/ is a read-only copy" "$CASE_DIR/etc/claude-code/CLAUDE.md" \
+  "managed memory explains files the user drops into the terminal"
+assert_grep '^\[terminal.file_drop\] table' "$CASE_DIR/etc/claude-code/CLAUDE.md" \
+  "managed memory names the host setting that turns file drops on"
 assert_grep "never edit inside that block" "$CASE_DIR/etc/claude-code/CLAUDE.md" \
   "managed memory keeps Claude Code out of the launcher's config block"
 assert_grep "Alpine Linux on musl" "$CASE_DIR/etc/claude-code/CLAUDE.md" \
