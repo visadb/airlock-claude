@@ -79,7 +79,7 @@ airlock-claude -x -- bash               # a sandboxed shell, no claude
   into the sandbox, read-write or read-only (repeatable; see **Mounts**
   below).
 - `-x`, `--exec` — run the command after `--` in place of `claude`.
-- `-r`, `--rebuild` — remove the project's sandbox (`airlock remove`) and
+- `-r`, `--rebuild` — remove the project's sandbox (`airlock rm`) and
   start again, so airlock makes a fresh one and the wizard runs again.
   Anything installed inside the VM is lost; your persisted Claude settings
   and login are not.
@@ -156,7 +156,7 @@ included, when you ask for a commit without naming a branch.
 
 Apart from the mounts block and the pack it copies into
 `~/.airlock/packs`, the script writes no config. The wizard's
-answers live in the sandbox directory, and `airlock remove` deletes them
+answers live in the sandbox directory, and `airlock rm` deletes them
 with it; a project's own `airlock.toml` applies as usual.
 
 For how each step works and why it's shaped the way it is, see

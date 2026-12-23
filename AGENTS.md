@@ -48,7 +48,7 @@ sandbox_dir                          -> the sandbox directory `airlock info` rep
 refuse_mounts_on_first_run <count> <rebuild> <sandbox_dir> <has_config>
 sandbox_dir, project_config_present  again, for the pack check
 refuse_sandbox_without_pack <rebuild> <sandbox_dir> <has_config>  `airlock config` must select ~airlock-claude
-remove_sandbox_on_rebuild <rebuild>  `airlock remove --force`
+remove_sandbox_on_rebuild <rebuild>  `airlock rm --force`
 extra_mounts_block                   -> the marked block of [mounts] tables, or nothing (reads the arrays)
 write_config_block <block>           rewrites the block in airlock.local.toml, or removes the file
 sandbox_dir                          again, for the rotation
@@ -103,7 +103,7 @@ print_pty_dump_tail <dump> <max>     -> the session's last lines, escape-strippe
   must impose, and a flag is the only way to impose it without a file.
 - **`require_airlock` runs after `parse_args`** so `--help` works on a
   machine without `airlock`.
-- **`remove_sandbox_on_rebuild` goes through `airlock remove --force`.**
+- **`remove_sandbox_on_rebuild` goes through `airlock rm --force`.**
   The sandbox lives in airlock's data directory, where nothing the script
   could delete by path belongs to it. Removal also deletes the wizard's
   local config, so the next start runs the wizard again. A failure aborts
@@ -128,7 +128,7 @@ print_pty_dump_tail <dump> <max>     -> the session's last lines, escape-strippe
   exit 1 rather than stripped to the end of the file; the reader
   (`without_config_block`) is pure bash and reports status 1 for
   unreadable, 2 for unterminated. Under `-r` that refusal happens after
-  `airlock remove`, so a `-r` on such a file removes the sandbox and then
+  `airlock rm`, so a `-r` on such a file removes the sandbox and then
   stops before the launch. Any other read or write failure also aborts
   before the launch, since airlock would start on the previous file and
   silently not have the mounts. `resolve_extra_mount` rejects a mount path
@@ -246,7 +246,7 @@ print_pty_dump_tail <dump> <max>     -> the session's last lines, escape-strippe
   3.13+'s `VERIFY_X509_STRICT`. A sandbox keeps the CA it was created
   with (`ca.json` in the sandbox directory) for its life: airlock's
   re-create on a pack change resets the disk and keeps `ca.json`, and
-  only `airlock remove`, which `-r` runs, gives the next start a new CA.
+  only `airlock rm`, which `-r` runs, gives the next start a new CA.
 - **Each file `setup.sh` writes is one quoted heredoc**, so quotes,
   apostrophes and `$` in the content pass through untouched.
 - **`/etc/tmux.conf` sets `mouse on`, `set-clipboard on`, a
@@ -292,7 +292,7 @@ print_pty_dump_tail <dump> <max>     -> the session's last lines, escape-strippe
   and tr byte-oriented so UTF-8 passes through. `tail -c 65536` in the
   caller bounds the work.
 - **The script runs `airlock` with the user's own `HOME`, untouched**, so
-  `airlock start` and the user's own `airlock info`/`remove` agree on
+  `airlock start` and the user's own `airlock info`/`rm` agree on
   which sandbox is theirs.
 
 ## Non-obvious behavior
@@ -312,7 +312,7 @@ print_pty_dump_tail <dump> <max>     -> the session's last lines, escape-strippe
   `~/.claude`.** `claude update` works inside the session; a new sandbox
   gets the newest version. A sign-in is shared by every sandbox with the
   pack, and a logout in one signs out all.
-- **`airlock remove` under `-r` discards whatever lived on the sandbox
+- **`airlock rm` under `-r` discards whatever lived on the sandbox
   disk**, apk packages included. `~/.claude` is a host mount and survives.
 - **The theme is not resolved.** Claude Code's `auto` resolves dark inside
   the VM (its OSC 11 query stops at tmux). Pass `-- --settings
@@ -383,7 +383,7 @@ airlock binary, so this repository carries none for `airlock`.
 - **Every case runs in its own temp working directory, and no case may
   `cd` into this repo.** The `airlock` stub keeps its pretend sandbox at
   `STUB_BOX`, under the case directory; its `info` answers with that path
-  and its `remove` deletes it, as the real one does.
+  and its `rm` deletes it, as the real one does.
 - **`PATH` is rebuilt from scratch for each case** — the stub plus a
   symlink directory (`TOOLS`) of the real tools the script and the stub
   shell out to. A tool the script newly uses has to be added to `TOOLS`,
@@ -403,10 +403,10 @@ airlock binary, so this repository carries none for `airlock`.
   `run_script` runs the checkout's script; `run_script_at` runs another
   path, such as a symlink to it or a copy outside the checkout.
 - **Stubs read their behavior from exported env vars** (`STUB_PTY_DUMP`,
-  `STUB_EXIT`, `STUB_REMOVE_EXIT`, `STUB_NO_SANDBOX`, `STUB_NO_PACK`,
+  `STUB_EXIT`, `STUB_RM_EXIT`, `STUB_NO_SANDBOX`, `STUB_NO_PACK`,
   `STUB_CONFIG_EXIT`, `DUMP_ARGV`), reset in `new_case`.
 - **The `CONFIG` helper names `airlock.local.toml` in the case's work
-  directory; the stub's `remove` deletes only the pretend sandbox, as the
+  directory; the stub's `rm` deletes only the pretend sandbox, as the
   real one does, so the suite can assert what the script itself does to
   the file.**
 - **A missing stub is expressed as `stub_all_but_airlock`**, never as an

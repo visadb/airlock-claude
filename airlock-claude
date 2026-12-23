@@ -42,7 +42,7 @@ previous run's log beside it as pty.dump.previous.
   -x, --exec        Run the command given after -- instead of claude, in
                     the same VM and, by default, the same tmux and monitor
                     wrappers.
-  -r, --rebuild     Remove the project's sandbox (`airlock remove`) before
+  -r, --rebuild     Remove the project's sandbox (`airlock rm`) before
                     starting, so airlock makes a fresh one and the setup
                     wizard runs again. Anything installed inside the VM is
                     lost; the persisted Claude settings and login are not.
@@ -262,8 +262,8 @@ refuse_sandbox_without_pack() {
 remove_sandbox_on_rebuild() {
   local rebuild=$1
   [[ -n $rebuild ]] || return 0
-  if ! airlock remove --force >&2; then
-    echo "airlock-claude: airlock remove failed, not launching on the old sandbox" >&2
+  if ! airlock rm --force >&2; then
+    echo "airlock-claude: airlock rm failed, not launching on the old sandbox" >&2
     return 1
   fi
 }

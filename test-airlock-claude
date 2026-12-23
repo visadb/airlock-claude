@@ -77,7 +77,7 @@ new_case() {
   mkdir -p "$BIN" "$WORK" "$FAKE_HOME"
   : > "$LOG"
   export LOG CASE_DIR STUB_BOX
-  export DUMP_ARGV= STUB_PTY_DUMP= STUB_EXIT= STUB_REMOVE_EXIT= STUB_NO_SANDBOX= STUB_NO_PACK= STUB_CONFIG_EXIT=
+  export DUMP_ARGV= STUB_PTY_DUMP= STUB_EXIT= STUB_RM_EXIT= STUB_NO_SANDBOX= STUB_NO_PACK= STUB_CONFIG_EXIT=
   RC=0
 }
 
@@ -99,10 +99,10 @@ case "$1" in
     [ -n "${STUB_NO_PACK:-}" ] || printf '    "~airlock-claude": {},\n'
     printf '    "claude": {\n      "version": "1"\n    }\n  }\n}\n'
     exit 0 ;;
-  remove)
-    echo "REMOVE: $*" >> "$LOG"
+  rm)
+    echo "RM: $*" >> "$LOG"
     rm -rf "$STUB_BOX"
-    exit "${STUB_REMOVE_EXIT:-0}" ;;
+    exit "${STUB_RM_EXIT:-0}" ;;
 esac
 LINE=
 NEXT_IS_SCRIPT=
@@ -182,7 +182,7 @@ new_case; stub_all
 run_script -r --help
 assert_rc 0 "$RC" "--help after another flag exits 0"
 assert_grep "Usage: airlock-claude" "$CASE_DIR/out" "--help after another flag still prints usage"
-assert_not_grep "REMOVE:" "$LOG" "--help after -r removes nothing"
+assert_not_grep "RM:" "$LOG" "--help after -r removes nothing"
 
 new_case; stub_all
 run_script --bogus
@@ -572,7 +572,7 @@ mkdir -p "$STUB_BOX"; : > "$STUB_BOX/disk.img"
 printf '[packs]\nalpine = { version = "1" }\n' > "$WORK/airlock.toml"
 run_script -r
 assert_rc 1 "$RC" "-r on a project config without the pack exits 1"
-assert_not_grep "^REMOVE:" "$LOG" "-r on a project config without the pack is refused before anything is removed"
+assert_not_grep "^RM:" "$LOG" "-r on a project config without the pack is refused before anything is removed"
 
 new_case; stub_all
 export STUB_CONFIG_EXIT=1
@@ -584,23 +584,23 @@ assert_not_grep "LAUNCH:" "$LOG" "a failed airlock config does not launch"
 section "rebuild"
 new_case; stub_all
 run_script
-assert_not_grep "^REMOVE:" "$LOG" "a plain run keeps the sandbox"
+assert_not_grep "^RM:" "$LOG" "a plain run keeps the sandbox"
 
 new_case; stub_all
 mkdir -p "$STUB_BOX"; : > "$STUB_BOX/disk.img"
 run_script -r
 assert_rc 0 "$RC" "-r exits 0"
-assert_grep "^REMOVE: remove --force$" "$LOG" "-r removes the sandbox through airlock, without a prompt"
+assert_grep "^RM: rm --force$" "$LOG" "-r removes the sandbox through airlock, without a prompt"
 assert_absent "$STUB_BOX/disk.img" "the sandbox disk is gone"
-assert_eq "REMOVE" "$(grep -o '^REMOVE\|^LAUNCH' "$LOG" | head -1)" "the removal happens before the launch"
+assert_eq "RM" "$(grep -o '^RM\|^LAUNCH' "$LOG" | head -1)" "the removal happens before the launch"
 assert_grep "^LAUNCH: start" "$LOG" "-r still launches, which brings the wizard back"
 
 new_case; stub_all
 run_script --rebuild
-assert_grep "^REMOVE: remove --force$" "$LOG" "--rebuild is the long form"
+assert_grep "^RM: rm --force$" "$LOG" "--rebuild is the long form"
 
 new_case; stub_all
-export STUB_REMOVE_EXIT=1
+export STUB_RM_EXIT=1
 run_script -r
 assert_rc 1 "$RC" "a failed removal exits 1"
 assert_not_grep "^LAUNCH:" "$LOG" "a failed removal does not launch on the old sandbox"
@@ -893,14 +893,14 @@ new_case; stub_all
 mkdir -p "$CASE_DIR/other" "$STUB_BOX"; : > "$STUB_BOX/disk.img"
 run_script -r --mount-rw "$CASE_DIR/other"
 assert_rc 2 "$RC" "-r with mounts exits 2, since the rebuilt sandbox needs the wizard"
-assert_not_grep "^REMOVE:" "$LOG" "-r with mounts is refused before anything is removed"
+assert_not_grep "^RM:" "$LOG" "-r with mounts is refused before anything is removed"
 assert_exists "$STUB_BOX/disk.img" "the sandbox survives a refused -r"
 
 new_case; stub_all
 mkdir -p "$CASE_DIR/other"
 run_script --mount-rw "$CASE_DIR/other"
 run_script -r
-assert_grep "^REMOVE: remove --force$" "$LOG" "-r without mounts removes the sandbox"
+assert_grep "^RM: rm --force$" "$LOG" "-r without mounts removes the sandbox"
 assert_absent "$(CONFIG)" "-r without mounts also drops a block-only file, so the wizard runs again"
 assert_grep "^LAUNCH:" "$LOG" "-r without mounts launches"
 
